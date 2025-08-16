@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель | Управление заявками</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/admin/main.css">
+    <link rel="stylesheet" href="/static/css/admin/components/sidebar.css">
+    <link rel="stylesheet" href="/static/css/admin/components/stats.css">
+    <link rel="stylesheet" href="/static/css/admin/components/table.css">
+    <link rel="stylesheet" href="/static/css/admin/components/modal.css">
+    <link rel="stylesheet" href="/static/css/admin/utilities.css">
+    <style>
+        
+        .nav-items-container {
+            flex-grow: 1;
+        }
+        
+        .logout-item {
+            margin-top: auto;
+            margin-bottom: 20px;
+            background-color: rgba(255, 0, 0, 0.1);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .logout-item:hover {
+            background-color: rgba(255, 0, 0, 0.2);
+        }
+        
+        .logout-item .nav-icon {
+            color: #ff4444;
+        }
+        
+        .logout-item .nav-text {
+            color: #ff4444;
+            font-weight: 500;
+        }
+    </style>
+
+</head>
+<body>
+<div class="admin-container">
+    <!-- Сайдбар -->
+    <div class="sidebar">
+        <div class="logo">
+            <div class="logo-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="logo-text">Админ-панель</div>
+        </div>
+        <div class="nav-item active">
+            <div class="nav-icon"><i class="fas fa-file-alt"></i></div>
+            <div class="nav-text">Заявки</div>
+        </div>
+        <div class="nav-item">
+            <div class="nav-icon"><i class="fas fa-users"></i></div>
+            <div class="nav-text">Пользователи</div>
+        </div>
+        <div class="nav-item">
+            <div class="nav-icon"><i class="fas fa-chart-pie"></i></div>
+            <div class="nav-text">Аналитика</div>
+        </div>
+        <div class="nav-item">
+            <div class="nav-icon"><i class="fas fa-cog"></i></div>
+            <div class="nav-text">Настройки</div>
+        </div>
+        <div class="nav-item logout-item">
+            <div class="nav-icon"><i class="fas fa-sign-out-alt"></i></div>
+            <div class="nav-text">Выйти</div>
+        </div>
+    </div>
+    
+    <!-- Основной контент -->
+    <div class="main-content">
+        <div class="header">
+            <h1><i class="fas fa-file-contract"></i> Управление заявками</h1>
+            <div class="user-info">
+                <div class="user-avatar">A</div>
+                <div>
+                    <div>Администратор</div>
+                    <div style="font-size: 14px; color: var(--secondary);">admin@company.com</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Карточки статистики -->
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #e3f2fd; color: #1976d2;"><i class="fas fa-inbox"></i></div>
+                <div class="stat-text">
+                    <h3>Всего заявок</h3>
+                    <h2>128</h2>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #e8f5e9; color: #388e3c;"><i class="fas fa-eye"></i></div>
+                <div class="stat-text">
+                    <h3>Просмотрено</h3>
+                    <h2>84</h2>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #fff8e1; color: #ffa000;"><i class="fas fa-clock"></i></div>
+                <div class="stat-text">
+                    <h3>Новых сегодня</h3>
+                    <h2>7</h2>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #fbe9e7; color: #d84315;"><i class="fas fa-calendar-week"></i></div>
+                <div class="stat-text">
+                    <h3>За неделю</h3>
+                    <h2>24</h2>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Таблица заявок -->
+        <div class="submissions-card">
+            <div class="card-header">
+                <h2><i class="fas fa-list"></i> Список заявок</h2>
+                <div class="search-container">
+                    <input type="text" class="search-box" placeholder="Поиск по имени, email или UUID...">
+                    <button class="btn btn-outline"><i class="fas fa-filter"></i> Фильтры</button>
+                    <button class="btn btn-success" id="addClientBtn"><i class="fas fa-user-plus"></i> Добавить клиента</button>
+                </div>
+            </div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>
+                            <button class="sort-btn" data-sort="user" data-order="asc">
+                                Пользователь <i class="fas fa-sort"></i>
+                            </button>
+                        </th>
+                        <th>
+                            <button class="sort-btn" data-sort="contact" data-order="asc">
+                                Контакт <i class="fas fa-sort"></i>
+                            </button>
+                        </th>
+                        <th>
+                            <button class="sort-btn" data-sort="date" data-order="asc">
+                                Дата <i class="fas fa-sort"></i>
+                            </button>
+                        </th>
+                        <th>UUID</th>
+                        <th>
+                            <button class="sort-btn" data-sort="status" data-order="asc">
+                                Статус <i class="fas fa-sort"></i>
+                            </button>
+                        </th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="submissionsTable">
+                    <!-- Данные будут заполнены через JavaScript -->
+                </tbody>
+            </table>
+            
+            <!-- Пагинация -->
+            <div class="pagination-container">
+                <button class="pagination-btn disabled" id="prevPageBtn">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                
+                <div class="pagination-info" id="paginationInfo">Страница 1 из 6</div>
+                
+                <button class="pagination-btn" id="nextPageBtn">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для просмотра сообщения -->
+<div class="modal" id="messageModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fas fa-file-alt"></i> Детали заявки</div>
+            <button class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="submission-details">
+                <div class="detail-item">
+                    <h4><i class="fas fa-user"></i> Имя</h4>
+                    <p id="modal-name">Иван Иванов</p>
+                </div>
+                <div class="detail-item">
+                    <h4><i class="fas fa-envelope"></i> Email</h4>
+                    <p id="modal-email">ivan@mail.ru</p>
+                </div>
+                <div class="detail-item">
+                    <h4><i class="fas fa-phone"></i> Телефон</h4>
+                    <p id="modal-phone">+7 (999) 123-45-67</p>
+                </div>
+                <div class="detail-item">
+                    <h4><i class="fas fa-calendar"></i> Дата отправки</h4>
+                    <p id="modal-date">2023-10-15 14:30</p>
+                </div>
+                <div class="detail-item">
+                    <h4><i class="fas fa-tag"></i> Статус</h4>
+                    <div class="status-select-container" data-status="new">
+                        <select id="modal-status" class="status-select">
+                            <option value="new">Новая</option>
+                            <option value="viewed">Просмотрено</option>
+                            <option value="in_progress">В работе</option>
+                            <option value="completed">Завершено</option>
+                            <option value="rejected">Отклонено</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="detail-item uuid-container">
+                    <h4><i class="fas fa-fingerprint"></i> UUID заявки</h4>
+                    <div class="uuid-display">
+                        <div class="uuid-value" id="modal-uuid">550e8400-e29b-41d4-a716-446655440000</div>
+                        <button class="copy-btn" id="copyUuidBtn">
+                            <i class="fas fa-copy"></i> Копировать
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="message-container">
+                <h4><i class="fas fa-comment"></i> Сообщение</h4>
+                <div class="message-content" id="modal-message">
+                </div>
+            </div>
+            <div class="admin-comment-section">
+                <h4><i class="fas fa-comment-medical"></i> Комментарий администратора</h4>
+                <textarea id="adminCommentInput" class="admin-comment-input" placeholder="Введите ваш комментарий..."></textarea>
+                <div class="admin-comment-actions">
+                    <button class="btn btn-primary" id="saveAdminCommentBtn">Сохранить комментарий</button>
+                </div>
+            </div>
+            
+            <div class="admin-comments-container">
+                <h4><i class="fas fa-history"></i> История комментариев</h4>
+                <div id="adminCommentsList" class="admin-comments-list">
+                    <!-- Комментарии будут загружаться динамически -->
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline"><i class="fas fa-reply"></i> Ответить</button>
+            <button class="btn btn-primary close-modal"><i class="fas fa-times"></i> Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для добавления клиента -->
+<div class="modal" id="addClientModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fas fa-user-plus"></i> Добавить нового клиента</div>
+            <button class="close-btn" id="closeAddClientModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="addClientForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="clientName">
+                            <i class="fas fa-user"></i> ФИО <span class="form-required">*</span>
+                        </label>
+                        <input type="text" id="clientName" name="name" required placeholder="Введите полное имя">
+                    </div>
+                    <div class="form-group">
+                        <label for="clientEmail">
+                            <i class="fas fa-envelope"></i> Email <span class="form-required">*</span>
+                        </label>
+                        <input type="email" id="clientEmail" name="email" required placeholder="client@example.com">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="clientPhone">
+                        <i class="fas fa-phone"></i> Номер телефона
+                    </label>
+                    <input type="tel" id="clientPhone" name="phone" placeholder="+7 (999) 123-45-67">
+                </div>
+                
+                <div class="form-group">
+                    <label for="clientComment">
+                        <i class="fas fa-comment"></i> Комментарий к заказу
+                    </label>
+                    <textarea id="clientComment" name="comment" placeholder="Укажите детали заказа, пожелания или дополнительную информацию..."></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="cancelAddClient">
+                <i class="fas fa-times"></i> Отмена
+            </button>
+            <button class="btn btn-success" id="saveClient">
+                <i class="fas fa-save"></i> Сохранить клиента
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Уведомление о копировании -->
+<div class="copied-notification" id="copiedNotification">
+    <i class="fas fa-check-circle"></i> UUID скопирован в буфер обмена!
+</div>
+<script type="module" src="/static/js/admin/app.js"></script>
+</body>
+</html>
