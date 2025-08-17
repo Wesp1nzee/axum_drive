@@ -8,12 +8,14 @@
     --gray: #64748b;
     --success: #10b981;
     --error: #ef4444;
-    --vue: #42b883;
-    --react: #61dafb;
-    --node: #68a063;
-    --python: #4b8bbe;
-    --django: #092e20;
-    --laravel: #ff2d20;
+    --react: #61DBFB;
+    --python: #3776AB;
+    --fastapi: #009688;
+    --rust: #B7410E;
+    --postgres: #336791;
+    --redis: #DC382D;
+    --aiogram:#2CA5E0;
+    --openai:#412991
 }
 
 * {
@@ -402,14 +404,14 @@ nav.scrolled {
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
-.tech-vue { background: rgba(66, 184, 131, 0.15); color: var(--vue); border-color: rgba(66, 184, 131, 0.3); }
-.tech-react { background: rgba(97, 218, 251, 0.15); color: var(--react); border-color: rgba(97, 218, 251, 0.3); }
-.tech-node { background: rgba(104, 160, 99, 0.15); color: var(--node); border-color: rgba(104, 160, 99, 0.3); }
-.tech-python { background: rgba(75, 139, 190, 0.15); color: var(--python); border-color: rgba(75, 139, 190, 0.3); }
-.tech-django { background: rgba(9, 46, 32, 0.15); color: #4db6ac; border-color: rgba(9, 46, 32, 0.3); }
-.tech-laravel { background: rgba(255, 45, 32, 0.15); color: var(--laravel); border-color: rgba(255, 45, 32, 0.3); }
-.tech-express { background: rgba(59, 59, 59, 0.15); color: #68a063; border-color: rgba(59, 59, 59, 0.3); }
-.tech-mongodb { background: rgba(77, 168, 86, 0.15); color: #4db6ac; border-color: rgba(77, 168, 86, 0.3); }
+.tech-react{background:rgba(97,218,251,.15);color:var(--react);border-color:rgba(97,218,251,.25);}
+.tech-python{background:rgba(55,118,171,.12);color:var(--python);border-color:rgba(55,118,171,.22);}
+.tech-fastapi{background:rgba(0,150,136,.12);color:var(--fastapi);border-color:rgba(0,150,136,.24);}
+.tech-rust{background:rgba(183,65,14,.12);color:var(--rust);border-color:rgba(183,65,14,.24);}
+.tech-postgres{background:rgba(51,103,145,.12);color:var(--postgres);border-color:rgba(51,103,145,.24);}
+.tech-redis{background:rgba(220,56,45,.12);color:var(--redis);border-color:rgba(220,56,45,.24);}
+.tech-aiogram{background:rgba(44,165,224,.12);color:var(--aiogram);border-color:rgba(44,165,224,.24);}
+.tech-openai{background:rgba(65,41,145,.12);color:var(--openai);border-color:rgba(65,41,145,.24);}
 
 /* Контактная форма */
 #contact {
