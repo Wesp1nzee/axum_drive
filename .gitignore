@@ -4,3 +4,6 @@
 /.sqlx
 /certs
 /logs
+.env.*
+/www/certbot/
+/www/certbot/.well-known/
