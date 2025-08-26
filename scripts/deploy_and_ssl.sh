@@ -9,12 +9,11 @@ ENVIRONMENT=${1:-prod}
 COMPOSE_FILE="docker-compose.${ENVIRONMENT}.yml"
 ENV_FILE=".env.${ENVIRONMENT}"
 
-MAX_CHECKS=30       
+MAX_CHECKS=30      
 SLEEP_BETWEEN=2     
 
 echo "🚀 Deploy + SSL (env: ${ENVIRONMENT})"
 
-# Проверки наличия файлов
 if [ ! -f "${ENV_FILE}" ]; then
   echo "❌ Ошибка: ${ENV_FILE} не найден. Создайте его на основе .env.prod.example и заполните DOMAIN, EMAIL и т.д."
   exit 1
@@ -57,6 +56,38 @@ mkdir -p "${WWW_DIR}"
 echo "🔧 Building app image and bringing up containers..."
 ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" build --no-cache app
 ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d
+
+sleep 1
+
+echo "🔎 Проверяем логи nginx на ошибки загрузки сертификатов..."
+NGINX_LOGS=$(${DOCKER_COMPOSE_CMD} -f "${COMPOSE_FILE}" logs nginx 2>/dev/null || true)
+
+if echo "${NGINX_LOGS}" | grep -Ei "cannot load certificate|BIO_new_file|No such file or directory|cannot load certificate" >/dev/null 2>&1; then
+  echo "⚠️ Обнаружена ошибка: nginx не может загрузить сертификат. Попробуем создать временные self-signed сертификаты в ./certs и перезапустить nginx."
+  mkdir -p ./certs
+
+  if [ ! -f "./certs/fullchain.pem" ] || [ ! -f "./certs/privkey.pem" ]; then
+    echo "🔐 Генерируем временные self-signed сертификаты для ${DOMAIN} (7 дней)..."
+
+    openssl req -x509 -nodes -days 7 -newkey rsa:2048 \
+      -keyout ./certs/privkey.pem -out ./certs/fullchain.pem \
+      -subj "/CN=${DOMAIN}" -addext "subjectAltName=DNS:${DOMAIN},IP:127.0.0.1" >/dev/null 2>&1 || \
+    openssl req -x509 -nodes -days 7 -newkey rsa:2048 \
+      -keyout ./certs/privkey.pem -out ./certs/fullchain.pem \
+      -subj "/CN=${DOMAIN}" >/dev/null 2>&1 || true
+
+    chmod 600 ./certs/privkey.pem || true
+    chmod 644 ./certs/fullchain.pem || true
+    echo "✅ Временные сертификаты созданы в ./certs"
+  else
+    echo "ℹ️ ./certs уже содержит сертификаты — используем их."
+  fi
+
+  echo "🔁 Перезапускаем nginx контейнер..."
+  ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" restart nginx
+
+  sleep 2
+fi
 
 echo "⏳ Ждем, пока nginx начнёт отдавать содержимое webroot (${WWW_DIR})..."
 
@@ -112,7 +143,7 @@ chmod 644 ./certs/fullchain.pem || true
 chmod 600 ./certs/privkey.pem || true
 
 if [ ! -f "./certs/dhparam.pem" ]; then
-  echo "🔐 Генерируем dhparam (2048 бит)"
+  echo "🔐 Генерируем dhparam (2048 бит) — может занять время. Если хотите пропустить, удалите этот шаг."
   openssl dhparam -out ./certs/dhparam.pem 2048
 fi
 
