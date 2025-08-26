@@ -1,0 +1,134 @@
+#!/bin/bash
+set -euo pipefail
+
+# scripts/deploy_and_ssl.sh
+# Usage: ./scripts/deploy_and_ssl.sh [prod]
+# Default environment: prod
+
+ENVIRONMENT=${1:-prod}
+COMPOSE_FILE="docker-compose.${ENVIRONMENT}.yml"
+ENV_FILE=".env.${ENVIRONMENT}"
+
+MAX_CHECKS=30       
+SLEEP_BETWEEN=2     
+
+echo "🚀 Deploy + SSL (env: ${ENVIRONMENT})"
+
+# Проверки наличия файлов
+if [ ! -f "${ENV_FILE}" ]; then
+  echo "❌ Ошибка: ${ENV_FILE} не найден. Создайте его на основе .env.prod.example и заполните DOMAIN, EMAIL и т.д."
+  exit 1
+fi
+
+if [ ! -f "${COMPOSE_FILE}" ]; then
+  echo "❌ Ошибка: ${COMPOSE_FILE} не найден."
+  exit 1
+fi
+
+DOMAIN=$(grep -E '^DOMAIN=' "${ENV_FILE}" | head -n1 | cut -d= -f2- || true)
+EMAIL=$(grep -E '^EMAIL=' "${ENV_FILE}" | head -n1 | cut -d= -f2- || true)
+STAGING=$(grep -E '^STAGING=' "${ENV_FILE}" | head -n1 | cut -d= -f2- || echo "false")
+
+if [ -z "${DOMAIN}" ] || [ -z "${EMAIL}" ]; then
+  echo "❌ Ошибка: в ${ENV_FILE} должны быть определены DOMAIN и EMAIL."
+  exit 1
+fi
+
+echo "ℹ️  Domain: ${DOMAIN}"
+echo "ℹ️  Email:  ${EMAIL}"
+if [ "${STAGING}" = "true" ]; then
+  echo "⚠️  Используется STAGING=true (Let's Encrypt staging). Для production установите STAGING=false."
+fi
+
+if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+  DOCKER_COMPOSE_CMD="docker compose"
+elif command -v docker-compose >/dev/null 2>&1; then
+  DOCKER_COMPOSE_CMD="docker-compose"
+else
+  echo "❌ Docker Compose не найден. Установите docker и docker compose."
+  exit 1
+fi
+
+echo "ℹ️  Using: ${DOCKER_COMPOSE_CMD}"
+
+WWW_DIR="./www/certbot"
+mkdir -p "${WWW_DIR}"
+
+echo "🔧 Building app image and bringing up containers..."
+${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" build --no-cache app
+${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d
+
+echo "⏳ Ждем, пока nginx начнёт отдавать содержимое webroot (${WWW_DIR})..."
+
+TEST_FILE="test-challenge-$(date +%s)-$RANDOM"
+mkdir -p "${WWW_DIR}/.well-known/acme-challenge"
+printf "ok" > "${WWW_DIR}/.well-known/acme-challenge/${TEST_FILE}"
+
+CHECK_OK=false
+for i in $(seq 1 ${MAX_CHECKS}); do
+  echo -n "."
+  if curl --silent --fail "http://localhost/.well-known/acme-challenge/${TEST_FILE}" >/dev/null 2>&1; then
+    CHECK_OK=true
+    break
+  fi
+  if curl --silent --fail "http://${DOMAIN}/.well-known/acme-challenge/${TEST_FILE}" >/dev/null 2>&1; then
+    CHECK_OK=true
+    break
+  fi
+  sleep ${SLEEP_BETWEEN}
+done
+echo
+
+if [ "${CHECK_OK}" != "true" ]; then
+  echo "❌ nginx не отдает тестовый файл в ${WWW_DIR}/.well-known/acme-challenge/${TEST_FILE}"
+  echo "   Проверьте docker compose логи nginx: ${DOCKER_COMPOSE_CMD} -f ${COMPOSE_FILE} logs nginx"
+  echo "   Убедитесь, что в конфиге nginx есть location /.well-known/acme-challenge/ root /var/www/certbot;"
+  exit 1
+fi
+
+echo "✅ nginx успешно отдает webroot. Продолжаем получение сертификата."
+
+CERTBOT_ARGS=""
+if [ "${STAGING}" = "true" ]; then
+  CERTBOT_ARGS="--staging"
+fi
+
+echo "🔐 Запускаем certbot (docker) для domain ${DOMAIN}..."
+docker run --rm -it \
+  -v "$(pwd)/certs:/etc/letsencrypt" \
+  -v "$(pwd)/${WWW_DIR}:/var/www/certbot" \
+  certbot/certbot certonly --webroot -w /var/www/certbot -d "${DOMAIN}" --email "${EMAIL}" --agree-tos --no-eff-email ${CERTBOT_ARGS}
+
+CERT_RESULT=$?
+if [ ${CERT_RESULT} -ne 0 ]; then
+  echo "❌ certbot завершился с кодом ${CERT_RESULT}. Посмотрите вывод выше."
+  exit 1
+fi
+
+echo "✅ Сертификаты получены и лежат в ./certs (fullchain.pem / privkey.pem)."
+
+echo "🔐 Устанавливаем безопасные права на сертификаты..."
+chmod 644 ./certs/fullchain.pem || true
+chmod 600 ./certs/privkey.pem || true
+
+if [ ! -f "./certs/dhparam.pem" ]; then
+  echo "🔐 Генерируем dhparam (2048 бит)"
+  openssl dhparam -out ./certs/dhparam.pem 2048
+fi
+
+echo "🔁 Перезапускаем nginx контейнер..."
+${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" restart nginx
+
+echo "✅ nginx перезапущен. HTTPS должен работать."
+
+CRON_CMD="docker run --rm -v $(pwd)/certs:/etc/letsencrypt -v $(pwd)/${WWW_DIR}:/var/www/certbot certbot/certbot renew --quiet && ${DOCKER_COMPOSE_CMD} --env-file $(pwd)/${ENV_FILE} -f $(pwd)/${COMPOSE_FILE} restart nginx"
+CRONLINE="0 */12 * * * ${CRON_CMD}"
+
+if crontab -l 2>/dev/null | grep -F "${CRON_CMD}" >/dev/null 2>&1; then
+  echo "ℹ️  Cron для обновления сертификатов уже настроен."
+else
+  (crontab -l 2>/dev/null || true; echo "${CRONLINE}") | crontab -
+  echo "✅ Добавлена cron запись для автопродления сертификатов (каждые 12 часов)."
+fi
+
+echo "🎉 Готово! Проверьте сайт: https://${DOMAIN}"
