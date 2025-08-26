@@ -16,6 +16,7 @@
     --redis: #DC382D;
     --aiogram:#2CA5E0;
     --openai:#412991
+    --header-height: 70px;
 }
 
 * {
