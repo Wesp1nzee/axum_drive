@@ -1,9 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-# scripts/deploy_and_ssl.sh
+# scripts/deploy_and_ssl.sh 
 # Usage: ./scripts/deploy_and_ssl.sh [prod]
-# Default environment: prod
 
 ENVIRONMENT=${1:-prod}
 COMPOSE_FILE="docker-compose.${ENVIRONMENT}.yml"
@@ -33,7 +32,11 @@ if [ -z "${DOMAIN}" ] || [ -z "${EMAIL}" ]; then
   exit 1
 fi
 
+WWW_DOMAIN="www.${DOMAIN}"
+ROOT_DIR="$(pwd)"
+
 echo "ℹ️  Domain: ${DOMAIN}"
+echo "ℹ️  WWW:    ${WWW_DOMAIN}"
 echo "ℹ️  Email:  ${EMAIL}"
 if [ "${STAGING}" = "true" ]; then
   echo "⚠️  Используется STAGING=true (Let's Encrypt staging). Для production установите STAGING=false."
@@ -50,49 +53,49 @@ fi
 
 echo "ℹ️  Using: ${DOCKER_COMPOSE_CMD}"
 
-# Создаем необходимые директории
-WWW_DIR="./www/certbot"
-mkdir -p "${WWW_DIR}"
-mkdir -p ./certs
-mkdir -p ./static
+WWW_DIR="${ROOT_DIR}/www/certbot"
+mkdir -p "${WWW_DIR}/.well-known/acme-challenge"
+mkdir -p "${ROOT_DIR}/certs"
+mkdir -p "${ROOT_DIR}/static"
+mkdir -p "${ROOT_DIR}/scripts"
 
-# Создаем dhparam если не существует
-if [ ! -f "./certs/dhparam.pem" ]; then
+if [ ! -f "${ROOT_DIR}/certs/dhparam.pem" ]; then
   echo "🔐 Генерируем dhparam (2048 бит) — может занять время..."
-  openssl dhparam -out ./certs/dhparam.pem 2048
+  openssl dhparam -out "${ROOT_DIR}/certs/dhparam.pem" 2048
   echo "✅ dhparam.pem создан."
 fi
 
-# Проверяем существующие реальные сертификаты
-if [ -f "./certs/live/${DOMAIN}/fullchain.pem" ] && [ -f "./certs/live/${DOMAIN}/privkey.pem" ]; then
+if [ -f "${ROOT_DIR}/certs/live/${DOMAIN}/fullchain.pem" ] && [ -f "${ROOT_DIR}/certs/live/${DOMAIN}/privkey.pem" ]; then
   echo "ℹ️  Найдены существующие Let's Encrypt сертификаты, копируем их..."
-  cp "./certs/live/${DOMAIN}/fullchain.pem" "./certs/fullchain.pem"
-  cp "./certs/live/${DOMAIN}/privkey.pem" "./certs/privkey.pem"
-elif [ ! -f "./certs/fullchain.pem" ] || [ ! -f "./certs/privkey.pem" ]; then
-  echo "🔐 Real certificates not found — создаём временные self-signed сертификаты..."
+  cp -f "${ROOT_DIR}/certs/live/${DOMAIN}/fullchain.pem" "${ROOT_DIR}/certs/fullchain.pem"
+  cp -f "${ROOT_DIR}/certs/live/${DOMAIN}/privkey.pem" "${ROOT_DIR}/certs/privkey.pem"
+fi
+
+if [ ! -f "${ROOT_DIR}/certs/fullchain.pem" ] || [ ! -f "${ROOT_DIR}/certs/privkey.pem" ]; then
+  echo "🔐 Реальные сертификаты не найдены — создаём временные self-signed сертификаты (7 дней)..."
   set +e
   openssl req -x509 -nodes -days 7 -newkey rsa:2048 \
-    -keyout ./certs/privkey.pem -out ./certs/fullchain.pem \
-    -subj "/CN=${DOMAIN}" -addext "subjectAltName=DNS:${DOMAIN},IP:127.0.0.1" >/dev/null 2>&1
+    -keyout "${ROOT_DIR}/certs/privkey.pem" -out "${ROOT_DIR}/certs/fullchain.pem" \
+    -subj "/CN=${DOMAIN}" \
+    -addext "subjectAltName=DNS:${DOMAIN},DNS:${WWW_DOMAIN},IP:127.0.0.1" >/dev/null 2>&1
   RES=$?
   if [ ${RES} -ne 0 ]; then
-    # fallback (без addext)
     openssl req -x509 -nodes -days 7 -newkey rsa:2048 \
-      -keyout ./certs/privkey.pem -out ./certs/fullchain.pem \
+      -keyout "${ROOT_DIR}/certs/privkey.pem" -out "${ROOT_DIR}/certs/fullchain.pem" \
       -subj "/CN=${DOMAIN}" >/dev/null 2>&1 || true
   fi
   set -e
-  echo "✅ Временные сертификаты созданы (valid 7 days)."
+  chmod 600 "${ROOT_DIR}/certs/privkey.pem" || true
+  chmod 644 "${ROOT_DIR}/certs/fullchain.pem" || true
+  echo "✅ Временные сертификаты созданы в ${ROOT_DIR}/certs (valid 7 days)."
 else
-  echo "ℹ️  ./certs уже содержит сертификаты — используем их."
+  echo "ℹ️  ${ROOT_DIR}/certs уже содержит сертификаты — используем их."
 fi
 
-# Устанавливаем права на сертификаты
-chmod 644 ./certs/fullchain.pem ./certs/dhparam.pem 2>/dev/null || true
-chmod 600 ./certs/privkey.pem 2>/dev/null || true
-chown -R root:root ./certs 2>/dev/null || true
+chmod 644 "${ROOT_DIR}/certs/fullchain.pem" "${ROOT_DIR}/certs/dhparam.pem" 2>/dev/null || true
+chmod 600 "${ROOT_DIR}/certs/privkey.pem" 2>/dev/null || true
+chown -R root:root "${ROOT_DIR}/certs" 2>/dev/null || true
 
-# Останавливаем nginx если он запущен (чтобы избежать конфликтов с портами)
 echo "🛑 Останавливаем nginx контейнер если запущен..."
 ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" stop nginx 2>/dev/null || true
 
@@ -100,52 +103,36 @@ echo "🔧 Building app image and bringing up containers (без nginx)..."
 ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" build app
 ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d postgres redis app
 
-# Ждем пока app запустится
 echo "⏳ Ждем запуска app контейнера..."
 sleep 10
 
-# Теперь запускаем nginx
 echo "🔧 Запускаем nginx контейнер..."
 ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d nginx
 
-sleep 5
-
-sleep 1
+sleep 3
 
 echo "🔎 Проверяем логи nginx на ошибки загрузки сертификатов..."
-NGINX_LOGS=$(${DOCKER_COMPOSE_CMD} -f "${COMPOSE_FILE}" logs nginx 2>/dev/null || true)
+NGINX_LOGS=$(${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" logs nginx 2>/dev/null || true)
 
-if echo "${NGINX_LOGS}" | grep -Ei "cannot load certificate|BIO_new_file|No such file or directory|cannot load certificate" >/dev/null 2>&1; then
-  echo "⚠️ Обнаружена ошибка: nginx не может загрузить сертификат. Попробуем создать временные self-signed сертификаты в ./certs и перезапустить nginx."
-  mkdir -p ./certs
-
-  if [ ! -f "./certs/fullchain.pem" ] || [ ! -f "./certs/privkey.pem" ]; then
-    echo "🔐 Генерируем временные self-signed сертификаты для ${DOMAIN} (7 дней)..."
-
+if echo "${NGINX_LOGS}" | grep -Ei "cannot load certificate|BIO_new_file|No such file or directory" >/dev/null 2>&1; then
+  echo "⚠️  nginx сообщает о проблемах с сертификатами — попробуем создать/перезаписать временные сертификаты и перезапустить nginx."
+  mkdir -p "${ROOT_DIR}/certs"
+  if [ ! -f "${ROOT_DIR}/certs/fullchain.pem" ] || [ ! -f "${ROOT_DIR}/certs/privkey.pem" ]; then
     openssl req -x509 -nodes -days 7 -newkey rsa:2048 \
-      -keyout ./certs/privkey.pem -out ./certs/fullchain.pem \
-      -subj "/CN=${DOMAIN}" -addext "subjectAltName=DNS:${DOMAIN},IP:127.0.0.1" >/dev/null 2>&1 || \
-    openssl req -x509 -nodes -days 7 -newkey rsa:2048 \
-      -keyout ./certs/privkey.pem -out ./certs/fullchain.pem \
-      -subj "/CN=${DOMAIN}" >/dev/null 2>&1 || true
-
-    chmod 600 ./certs/privkey.pem || true
-    chmod 644 ./certs/fullchain.pem || true
-    echo "✅ Временные сертификаты созданы в ./certs"
-  else
-    echo "ℹ️ ./certs уже содержит сертификаты — используем их."
+      -keyout "${ROOT_DIR}/certs/privkey.pem" -out "${ROOT_DIR}/certs/fullchain.pem" \
+      -subj "/CN=${DOMAIN}" \
+      -addext "subjectAltName=DNS:${DOMAIN},DNS:${WWW_DOMAIN},IP:127.0.0.1" >/dev/null 2>&1 || true
+    chmod 600 "${ROOT_DIR}/certs/privkey.pem" || true
+    chmod 644 "${ROOT_DIR}/certs/fullchain.pem" || true
+    echo "✅ Temporary certs created to allow nginx to start."
   fi
-
   echo "🔁 Перезапускаем nginx контейнер..."
   ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" restart nginx
-
   sleep 2
 fi
 
 echo "⏳ Ждем, пока nginx начнёт отдавать содержимое webroot (${WWW_DIR})..."
-
 TEST_FILE="test-challenge-$(date +%s)-$RANDOM"
-mkdir -p "${WWW_DIR}/.well-known/acme-challenge"
 printf "ok" > "${WWW_DIR}/.well-known/acme-challenge/${TEST_FILE}"
 
 CHECK_OK=false
@@ -159,35 +146,37 @@ for i in $(seq 1 ${MAX_CHECKS}); do
     CHECK_OK=true
     break
   fi
+  if curl --silent --fail "http://${WWW_DOMAIN}/.well-known/acme-challenge/${TEST_FILE}" >/dev/null 2>&1; then
+    CHECK_OK=true
+    break
+  fi
   sleep ${SLEEP_BETWEEN}
 done
 echo
 
 if [ "${CHECK_OK}" != "true" ]; then
-  echo "❌ nginx не отдает тестовый файл в ${WWW_DIR}/.well-known/acme-challenge/${TEST_FILE}"
-  echo "   Проверьте docker compose логи nginx: ${DOCKER_COMPOSE_CMD} -f ${COMPOSE_FILE} logs nginx"
+  echo "❌ nginx не отдает тестовый файл: ${WWW_DIR}/.well-known/acme-challenge/${TEST_FILE}"
+  echo "   Проверьте docker compose логи nginx: ${DOCKER_COMPOSE_CMD} --env-file ${ENV_FILE} -f ${COMPOSE_FILE} logs nginx"
   echo "   Убедитесь, что в конфиге nginx есть location /.well-known/acme-challenge/ root /var/www/certbot;"
   echo ""
-  echo "🔍 Проверим статус контейнеров:"
   ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" ps
-  echo ""
-  echo "🔍 Последние логи nginx:"
-  ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" logs --tail=20 nginx
+  ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" logs --tail=40 nginx
   exit 1
 fi
 echo "✅ nginx успешно отдает webroot. Продолжаем получение сертификата."
 
-# Получаем реальные сертификаты Let's Encrypt
 CERTBOT_ARGS=""
 if [ "${STAGING}" = "true" ]; then
   CERTBOT_ARGS="--staging"
 fi
 
-echo "🔐 Запускаем certbot (docker) для domain ${DOMAIN}..."
-docker run --rm -it \
-  -v "$(pwd)/certs:/etc/letsencrypt" \
-  -v "$(pwd)/${WWW_DIR}:/var/www/certbot" \
-  certbot/certbot certonly --webroot -w /var/www/certbot -d "${DOMAIN}" --email "${EMAIL}" --agree-tos --no-eff-email ${CERTBOT_ARGS}
+echo "🔐 Запускаем certbot (docker) для ${DOMAIN} и ${WWW_DOMAIN}..."
+docker run --rm \
+  -v "${ROOT_DIR}/certs:/etc/letsencrypt" \
+  -v "${WWW_DIR}:/var/www/certbot" \
+  certbot/certbot certonly --webroot -w /var/www/certbot \
+  -d "${DOMAIN}" -d "${WWW_DOMAIN}" \
+  --email "${EMAIL}" --agree-tos --no-eff-email ${CERTBOT_ARGS}
 
 CERT_RESULT=$?
 if [ ${CERT_RESULT} -ne 0 ]; then
@@ -195,37 +184,59 @@ if [ ${CERT_RESULT} -ne 0 ]; then
   exit 1
 fi
 
-# Копируем новые сертификаты в правильное место
-if [ -f "./certs/live/${DOMAIN}/fullchain.pem" ] && [ -f "./certs/live/${DOMAIN}/privkey.pem" ]; then
+if [ -f "${ROOT_DIR}/certs/live/${DOMAIN}/fullchain.pem" ] && [ -f "${ROOT_DIR}/certs/live/${DOMAIN}/privkey.pem" ]; then
   echo "🔐 Копируем новые сертификаты..."
-  cp "./certs/live/${DOMAIN}/fullchain.pem" "./certs/fullchain.pem"
-  cp "./certs/live/${DOMAIN}/privkey.pem" "./certs/privkey.pem"
-  echo "✅ Сертификаты скопированы."
+  cp -f "${ROOT_DIR}/certs/live/${DOMAIN}/fullchain.pem" "${ROOT_DIR}/certs/fullchain.pem"
+  cp -f "${ROOT_DIR}/certs/live/${DOMAIN}/privkey.pem" "${ROOT_DIR}/certs/privkey.pem"
+  echo "✅ Сертификаты скопированы в ${ROOT_DIR}/certs (fullchain.pem / privkey.pem)."
+else
+  echo "⚠️  Ожидались сертификаты в ${ROOT_DIR}/certs/live/${DOMAIN}/ — но они не найдены. Проверьте вывод certbot."
 fi
-
-echo "✅ Сертификаты получены и лежат в ./certs (fullchain.pem / privkey.pem)."
 
 echo "🔐 Устанавливаем безопасные права на сертификаты..."
-chmod 644 ./certs/fullchain.pem ./certs/dhparam.pem || true
-chmod 600 ./certs/privkey.pem || true
-
-if [ ! -f "./certs/dhparam.pem" ]; then
-  echo "🔐 Генерируем dhparam (2048 бит) — может занять время. Если хотите пропустить, удалите этот шаг."
-  openssl dhparam -out ./certs/dhparam.pem 2048
-fi
+chmod 644 "${ROOT_DIR}/certs/fullchain.pem" "${ROOT_DIR}/certs/dhparam.pem" || true
+chmod 600 "${ROOT_DIR}/certs/privkey.pem" || true
 
 echo "🔁 Перезапускаем nginx контейнер..."
 ${DOCKER_COMPOSE_CMD} --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" restart nginx
 
-echo "✅ nginx перезапущен. HTTPS должен работать."
+echo "✅ nginx перезапущен. HTTPS должен работать для ${DOMAIN} и ${WWW_DOMAIN}."
 
-# Настройка cron для автообновления
-CRON_CMD="docker run --rm -v $(pwd)/certs:/etc/letsencrypt -v $(pwd)/${WWW_DIR}:/var/www/certbot certbot/certbot renew --quiet && cp $(pwd)/certs/live/${DOMAIN}/fullchain.pem $(pwd)/certs/fullchain.pem && cp $(pwd)/certs/live/${DOMAIN}/>CRONLINE="0 */12 * * * ${CRON_CMD}"
+RENEW_SCRIPT="${ROOT_DIR}/scripts/certbot_renew.sh"
+cat > "${RENEW_SCRIPT}" <<RENEW
+#!/bin/bash
+set -euo pipefail
+ROOT_DIR="${ROOT_DIR}"
+ENV_FILE="${ENV_FILE}"
+COMPOSE_FILE="${COMPOSE_FILE}"
+DOCKER_COMPOSE_CMD="${DOCKER_COMPOSE_CMD}"
+DOMAIN="${DOMAIN}"
+WWW_DIR="${WWW_DIR}"
 
-if crontab -l 2>/dev/null | grep -F "certbot renew" >/dev/null 2>&1; then
+cd "\${ROOT_DIR}"
+
+# Renew certificates (certbot внутри docker)
+docker run --rm -v "\${ROOT_DIR}/certs:/etc/letsencrypt" -v "\${WWW_DIR}:/var/www/certbot" certbot/certbot renew --webroot -w /var/www/certbot --quiet || exit 0
+
+# Copy latest live certs (if present)
+if [ -d "\${ROOT_DIR}/certs/live/\${DOMAIN}" ]; then
+  cp -f "\${ROOT_DIR}/certs/live/\${DOMAIN}/fullchain.pem" "\${ROOT_DIR}/certs/fullchain.pem" || true
+  cp -f "\${ROOT_DIR}/certs/live/\${DOMAIN}/privkey.pem" "\${ROOT_DIR}/certs/privkey.pem" || true
+fi
+
+# Restart nginx so it uses the renewed certs
+\${DOCKER_COMPOSE_CMD} --env-file "\${ENV_FILE}" -f "\${COMPOSE_FILE}" restart nginx || true
+RENEW
+
+chmod +x "${RENEW_SCRIPT}"
+
+CRON_ID_MARK="# certbot_renew_for_${DOMAIN}"
+CRON_LINE="0 */12 * * * ${RENEW_SCRIPT} ${CRON_ID_MARK}"
+if crontab -l 2>/dev/null | grep -F "${CRON_ID_MARK}" >/dev/null 2>&1; then
   echo "ℹ️  Cron для обновления сертификатов уже настроен."
 else
-  (crontab -l 2>/dev/null || true; echo "${CRONLINE}") | crontab -
+  (crontab -l 2>/dev/null || true; echo "${CRON_LINE}") | crontab -
   echo "✅ Добавлена cron запись для автопродления сертификатов (каждые 12 часов)."
 fi
-echo "🎉 Готово! Проверьте сайт: https://${DOMAIN}"
+
+echo "🎉 Готово! Проверьте сайт: https://${DOMAIN} и https://${WWW_DOMAIN}"

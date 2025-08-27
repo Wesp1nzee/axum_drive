@@ -7,3 +7,4 @@
 .env.*
 /www/certbot/
 /www/certbot/.well-known/
+scripts/certbot_renew.sh
