@@ -16,7 +16,7 @@
             <ul class="nav-links">
                 <li><a href="#hero" class="animate-element animate-from-right delay-1">Главная</a></li>
                 <li><a href="#services" class="animate-element animate-from-right delay-2">Услуги</a></li>
-                <li><a href="#portfolio" class="animate-element animate-from-right delay-3">Портфолио</a></li>
+                <li><a href="#business-impact" class="animate-element animate-from-right delay-3">Результаты</a></li>
                 <li><a href="#contact" class="animate-element animate-from-right delay-4">Контакты</a></li>
             </ul>
             <button class="mobile-menu-btn animate-element animate-from-right">
@@ -102,50 +102,109 @@
         </div>
     </section>
 
-    <!-- Портфолио с технологическими бейджами -->
-    <section id="portfolio">
+    <!-- Секция бизнес-результатов -->
+    <section id="business-impact">
+        <div class="floating-shapes">
+            <div class="floating-shape"></div>
+            <div class="floating-shape"></div>
+            <div class="floating-shape"></div>
+        </div>
+        
         <div class="container">
-            <h2 class="section-title animate-element animate-from-right">Наши работы</h2>
-            <p class="section-subtitle animate-element animate-from-right delay-1">Примеры проектов с используемыми технологиями</p>
+            <h2 class="section-title">Результаты наших клиентов</h2>
+            <p class="section-subtitle">Конкретные цифры роста бизнеса после внедрения наших IT-решений</p>
             
-            <div class="portfolio-grid">
-                <div class="portfolio-item animate-element animate-from-bottom delay-1">
-                    <img src="static/image/msedge_gbIi8VGJ03.png" alt="Проект 1" class="portfolio-img">
-                    <div class="portfolio-overlay">
-                        <h3 class="portfolio-title">Корпоративный портал</h3>
-                        <p class="portfolio-category">CRM система</p>
-                        <div class="portfolio-tech">
-                            <span class="tech-tag tech-python">Python</span>
-                            <span class="tech-tag tech-redis">Redis</span>
-                            <span class="tech-tag tech-postgres">PostgreSQL</span>
-                        </div>
+            <div class="kpi-container">
+                <div class="kpi-card" data-delay="0">
+                    <div class="kpi-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <span class="kpi-number" data-target="47">0</span>
+                    <div class="kpi-label">% рост прибыли </div>
+                    <p class="kpi-description">Ориентировочный прирост прибыли после внедрения CRM и автоматизации.</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="--progress-width: 47%"></div>
                     </div>
                 </div>
                 
-                <div class="portfolio-item animate-element animate-from-bottom delay-2">
-                    <img src="static/image/photo_2025-08-17_12-54-48.jpg" alt="Проект 2" class="portfolio-img">
-                    <div class="portfolio-overlay">
-                        <h3 class="portfolio-title">Выскопроизводительный телеграмм бот техничской поддержки</h3>
-                        <p class="portfolio-category">AI Интеграция</p>
-                        <div class="portfolio-tech">
-                            <span class="tech-tag tech-rust">Python</span>
-                            <span class="tech-tag tech-aiogram">AioGram</span>
-                            <span class="tech-tag tech-postgres">OpenAI</span>
-                        </div>
+                <div class="kpi-card" data-delay="200">
+                    <div class="kpi-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <span class="kpi-number" data-target="28">0</span>
+                    <div class="kpi-label">% экономия времени</div>
+                    <p class="kpi-description">Сокращение времени на рутинные операции благодаря автоматизации.</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="--progress-width: 28%"></div>
                     </div>
                 </div>
                 
-                <div class="portfolio-item animate-element animate-from-bottom delay-3">
-                    <img src="static/image/msedge_YKFzIGv4dK.png" alt="Проект 3" class="portfolio-img">
-                    <div class="portfolio-overlay">
-                        <h3 class="portfolio-title">Сайт визитка для юридической компании</h3>
-                        <p class="portfolio-category">Сайты-визитки</p>
-                        <div class="portfolio-tech">
-                            <span class="tech-tag tech-python">Python</span>
-                            <span class="tech-tag tech-react">FastAPI</span>
-                            <span class="tech-tag tech-redis">Redis</span>
-                        </div>
+                <div class="kpi-card" data-delay="400">
+                    <div class="kpi-icon">
+                        <i class="fas fa-users"></i>
                     </div>
+                    <span class="kpi-number" data-target="34">0</span>
+                    <div class="kpi-label">% рост клиентской базы</div>
+                    <p class="kpi-description">Увеличение количества клиентов через улучшение клиентского опыта и автоматизацию продаж.</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="--progress-width: 34%"></div>
+                    </div>
+                </div>
+                
+                <div class="kpi-card" data-delay="600">
+                    <div class="kpi-icon">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <span class="kpi-number" data-target="22">0</span>
+                    <div class="kpi-label">% снижение затрат</div>
+                    <p class="kpi-description">Сокращение операционных расходов за счет оптимизации процессов.</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="--progress-width: 22%"></div>
+                    </div>
+                </div>
+                
+                <div class="kpi-card" data-delay="800">
+                    <div class="kpi-icon">
+                        <i class="fas fa-rocket"></i>
+                    </div>
+                    <span class="kpi-number" data-target="35">0</span>
+                    <div class="kpi-label">% ускорение процессов</div>
+                    <p class="kpi-description">Увеличение скорости выполнения бизнес-задач через цифровую трансформацию.</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="--progress-width: 35%"></div>
+                    </div>
+                </div>
+                
+                <div class="kpi-card" data-delay="1000">
+                    <div class="kpi-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <span class="kpi-number" data-target="99">0</span>
+                    <div class="kpi-label">% надежность систем</div>
+                    <p class="kpi-description">Уровень стабильности и безопасности наших IT-решений, подтвержденный опытом внедрений.</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="--progress-width: 99%"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" data-delay="1200">
+                <h3 class="chart-title">Рост показателей бизнеса по месяцам</h3>
+                <div class="chart-bars">
+                    <div class="chart-bar" style="--bar-height: 12%; --bar-index: 0" data-value="+12%"></div>
+                    <div class="chart-bar" style="--bar-height: 18%; --bar-index: 1" data-value="+18%"></div>
+                    <div class="chart-bar" style="--bar-height: 25%; --bar-index: 2" data-value="+25%"></div>
+                    <div class="chart-bar" style="--bar-height: 30%; --bar-index: 3" data-value="+30%"></div>
+                    <div class="chart-bar" style="--bar-height: 40%; --bar-index: 4" data-value="+40%"></div>
+                    <div class="chart-bar" style="--bar-height: 55%; --bar-index: 5" data-value="+55%"></div>
+                </div>
+                <div class="chart-labels">
+                    <span class="chart-label">1 месяц</span>
+                    <span class="chart-label">3 месяца</span>
+                    <span class="chart-label">6 месяцев</span>
+                    <span class="chart-label">9 месяцев</span>
+                    <span class="chart-label">12 месяцев</span>
+                    <span class="chart-label">18 месяцев</span>
                 </div>
             </div>
         </div>
@@ -218,7 +277,7 @@
                     <ul class="footer-links">
                         <li><a href="#hero">Главная</a></li>
                         <li><a href="#services">Услуги</a></li>
-                        <li><a href="#portfolio">Портфолио</a></li>
+                        <li><a href="#business-impact">Результаты</a></li>
                         <li><a href="#contact">Контакты</a></li>
                     </ul>
                 </div>
@@ -235,12 +294,17 @@
                     </ul>
                 </div>
             </div>
+
+            <div style="font-size:12px; color:#999; margin-top:14px; text-align:center;">
+              Данные ориентировочные — основаны на определенных проекте и отраслевых бенчмарках. Не являются гарантией результата.
+            </div>
         </div>
     </footer>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const navbar = document.getElementById('navbar');
+            
             window.addEventListener('scroll', function() {
                 if (window.scrollY > 100) {
                     navbar.classList.add('scrolled');
@@ -266,7 +330,6 @@
                 observer.observe(el);
             });
             
-            // Плавная прокрутка к якорям
             document.querySelectorAll('a[href^="#"]').forEach(anchor => {
                 anchor.addEventListener('click', function(e) {
                     e.preventDefault();
@@ -274,14 +337,60 @@
                     const targetId = this.getAttribute('href');
                     const targetElement = document.querySelector(targetId);
                     
-                    window.scrollTo({
-                        top: targetElement.offsetTop - 80,
-                        behavior: 'smooth'
-                    });
+                    if (targetElement) {
+                        window.scrollTo({
+                            top: targetElement.offsetTop - 80,
+                            behavior: 'smooth'
+                        });
+                    }
                 });
+            });
+
+            function animateCounter(element, target, duration = 2000) {
+                let start = 0;
+                const increment = target / (duration / 16);
+                
+                function updateCounter() {
+                    if (start < target) {
+                        start += increment;
+                        element.textContent = Math.floor(start);
+                        requestAnimationFrame(updateCounter);
+                    } else {
+                        element.textContent = target;
+                    }
+                }
+                
+                updateCounter();
+            }
+            
+            const kpiObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const element = entry.target;
+                        const delay = parseInt(element.dataset.delay) || 0;
+                        
+                        setTimeout(() => {
+                            element.classList.add('animate');
+                            
+                            if (element.classList.contains('kpi-card')) {
+                                const counter = element.querySelector('.kpi-number');
+                                const target = parseInt(counter.dataset.target);
+                                animateCounter(counter, target, 2500);
+                            }
+                        }, delay);
+                        
+                        kpiObserver.unobserve(element);
+                    }
+                });
+            }, {
+                threshold: 0.2,
+                rootMargin: '0px 0px -50px 0px'
+            });
+            
+            document.querySelectorAll('.kpi-card, .chart-container').forEach(el => {
+                kpiObserver.observe(el);
             });
         });
     </script>
-    <script src="static/js/client/app.js"></script>
 </body>
 </html>

@@ -1,4 +1,3 @@
-/* Глобальные стили */
 :root {
     --primary: #2563eb;
     --primary-dark: #1d4ed8;
@@ -8,14 +7,6 @@
     --gray: #64748b;
     --success: #10b981;
     --error: #ef4444;
-    --react: #61DBFB;
-    --python: #3776AB;
-    --fastapi: #009688;
-    --rust: #B7410E;
-    --postgres: #336791;
-    --redis: #DC382D;
-    --aiogram:#2CA5E0;
-    --openai:#412991
     --header-height: 70px;
 }
 
@@ -313,106 +304,217 @@ nav.scrolled {
     color: #94a3b8;
 }
 
-/* Портфолио */
-#portfolio {
+/* Секция KPI */
+#business-impact {
     background: linear-gradient(to bottom, #0f172a, #0b1120);
     position: relative;
 }
 
-.portfolio-grid {
+.kpi-container {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 25px;
+    gap: 30px;
+    margin-top: 50px;
+    position: relative;
+    z-index: 2;
+}
+
+.kpi-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;   
+    justify-content: flex-start;
+    background: rgba(30, 41, 59, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 15px;
+    padding: 40px 30px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    transform: translateY(50px);
+    opacity: 0;
+    transition: all 0.4s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 3px;
+    background: var(--primary);
+    transition: left 0.8s ease;
+}
+
+.kpi-card.animate {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.kpi-card.animate::before {
+    left: 0;
+}
+
+.kpi-card:hover {
+    transform: translateY(-10px);
+    background: rgba(30, 41, 59, 0.8);
+    border-color: rgba(37, 99, 235, 0.3);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+}
+
+.kpi-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 25px;
+    background: rgba(37, 99, 235, 0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: var(--primary);
+    transform: scale(0);
+    transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.kpi-card.animate .kpi-icon {
+    transform: scale(1);
+}
+
+.kpi-number {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.kpi-label {
+    font-size: 1.1rem;
+    color: var(--primary);
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.kpi-description {
+    color: #94a3b8;
+    line-height: 1.5;
+    font-size: 0.95rem;
+    margin: 0 0 12px;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(15, 23, 42, 0.5);
+    border-radius: 4px;
+    margin: 20px 0 0;    
+    overflow: hidden;
+    margin-top: auto;    
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 4px;
+    width: 0%;
+    transition: width 2s ease-out 0.5s;
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.4);
+}
+
+.kpi-card.animate .progress-fill {
+    width: var(--progress-width);
+}
+
+.chart-container {
+    background: rgba(30, 41, 59, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    border-radius: 15px;
+    padding: 40px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    transform: translateY(50px);
+    opacity: 0;
+    transition: all 0.8s ease;
+    position: relative;
+    z-index: 2;
     margin-top: 50px;
 }
 
-.portfolio-item {
-    border-radius: 15px;
-    overflow: hidden;
-    position: relative;
-    height: 300px;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
-    transition: all 0.4s ease;
-}
-
-.portfolio-item:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
-}
-
-.portfolio-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.5s ease;
-}
-
-.portfolio-item:hover .portfolio-img {
-    transform: scale(1.05);
-}
-
-.portfolio-overlay {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    padding: 25px;
-    background: linear-gradient(to top, rgba(15, 23, 42, 0.9), transparent);
-    transition: all 0.4s ease;
-    opacity: 0;
-    transform: translateY(20px);
-}
-
-.portfolio-item:hover .portfolio-overlay {
-    opacity: 1;
+.chart-container.animate {
     transform: translateY(0);
+    opacity: 1;
 }
 
-.portfolio-title {
-    font-size: 1.3rem;
-    margin-bottom: 8px;
+.chart-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    text-align: center;
+    margin-bottom: 2rem;
 }
 
-.portfolio-category {
-    color: var(--primary);
-    font-size: 0.9rem;
-}
-
-/* Стили для технологических бейджей */
-.portfolio-tech {
+.chart-bars {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 15px;
+    align-items: flex-end;
+    justify-content: space-around;
+    height: 200px;
+    margin-bottom: 1rem;
 }
 
-.tech-tag {
-    display: inline-block;
-    padding: 6px 14px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 30px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    transition: all 0.3s ease;
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+.chart-bar {
+    flex: 1;
+    margin: 0 5px;
+    background: var(--primary);
+    border-radius: 4px 4px 0 0;
+    position: relative;
+    height: 0%;
+    transition: height 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    transition-delay: calc(var(--bar-index) * 0.2s);
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.3);
 }
 
-.tech-tag:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+.chart-container.animate .chart-bar {
+    height: var(--bar-height);
 }
 
-.tech-react{background:rgba(97,218,251,.15);color:var(--react);border-color:rgba(97,218,251,.25);}
-.tech-python{background:rgba(55,118,171,.12);color:var(--python);border-color:rgba(55,118,171,.22);}
-.tech-fastapi{background:rgba(0,150,136,.12);color:var(--fastapi);border-color:rgba(0,150,136,.24);}
-.tech-rust{background:rgba(183,65,14,.12);color:var(--rust);border-color:rgba(183,65,14,.24);}
-.tech-postgres{background:rgba(51,103,145,.12);color:var(--postgres);border-color:rgba(51,103,145,.24);}
-.tech-redis{background:rgba(220,56,45,.12);color:var(--redis);border-color:rgba(220,56,45,.24);}
-.tech-aiogram{background:rgba(44,165,224,.12);color:var(--aiogram);border-color:rgba(44,165,224,.24);}
-.tech-openai{background:rgba(65,41,145,.12);color:var(--openai);border-color:rgba(65,41,145,.24);}
+.chart-bar::after {
+    content: attr(data-value);
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #e2e8f0;
+    font-weight: 600;
+    font-size: 0.9rem;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    transition-delay: calc(var(--bar-index) * 0.2s + 0.5s);
+}
+
+.chart-container.animate .chart-bar::after {
+    opacity: 1;
+}
+
+.chart-labels {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 1rem;
+}
+
+.chart-label {
+    color: #94a3b8;
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+.floating-shapes {
+    display: none;
+}
 
 /* Контактная форма */
 #contact {
@@ -606,14 +708,6 @@ footer {
     transform: translateY(-3px);
 }
 
-.copyright {
-    text-align: center;
-    padding-top: 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-    color: #64748b;
-    font-size: 0.9rem;
-}
-
 /* Анимации для эффекта конструктора */
 .animate-element {
     opacity: 0;
@@ -641,7 +735,6 @@ footer {
     transform: translate(0, 0);
 }
 
-/* Задержки анимаций */
 .delay-1 { transition-delay: 0.1s; }
 .delay-2 { transition-delay: 0.2s; }
 .delay-3 { transition-delay: 0.3s; }
@@ -649,7 +742,6 @@ footer {
 .delay-5 { transition-delay: 0.5s; }
 .delay-6 { transition-delay: 0.6s; }
 
-/* Адаптивность */
 @media (max-width: 992px) {
     .hero-content {
         flex-direction: column;
@@ -700,6 +792,23 @@ footer {
     .hero-btns {
         flex-direction: column;
         align-items: center;
+    }
+
+    #business-impact .section-title {
+        font-size: 2.5rem;
+    }
+    
+    .kpi-container {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+    
+    .kpi-card {
+        padding: 30px 25px;
+    }
+    
+    .kpi-number {
+        font-size: 2.8rem;
     }
 }
 
