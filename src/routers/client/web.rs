@@ -23,3 +23,11 @@ pub async fn serve_index() -> Result<impl IntoResponse, StatusCode> {
     );
     Ok((headers, Html(content)))
 }
+
+pub async fn polinec_page() -> Result<impl IntoResponse, StatusCode> {
+    let content = fs::read_to_string("templates/privacy-policy.html")
+        .await
+        .map_err(|_| StatusCode::NOT_FOUND)?;
+
+    Ok(Html(content))
+}

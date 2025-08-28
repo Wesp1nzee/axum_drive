@@ -199,15 +199,12 @@ pub async fn crate_submission_comment(
             return (StatusCode::UNAUTHORIZED, msg).into_response();
         }
     };
-
-    // 5. Парсинг UUID администратора
     let admin_id = match Uuid::parse_str(&token_data.claims.sub) {
         Ok(id) => id,
         Err(_) => {
             return (StatusCode::UNAUTHORIZED, "Invalid admin ID").into_response();
         }
     };
-    // 7. Создание комментария в базе данных
     match state
         .db_postgres
         .create_admin_comments(admin_id, data.submissions_id, data.text)
@@ -247,4 +244,12 @@ pub async fn get_submission_comments(
         .await?;
     println!("{:?}", submission_comments);
     Ok((StatusCode::OK, Json(submission_comments)))
+}
+
+// /api/v1/admin/stats
+pub async fn get_admin_stats(
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, AppError> {
+    let stats = state.db_postgres.get_stats().await?;
+    Ok((StatusCode::OK, Json(stats)))
 }

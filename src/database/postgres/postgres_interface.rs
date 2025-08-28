@@ -223,4 +223,28 @@ impl PostgresDatabase {
 
         Ok(SubmissionCommentsRequest { data: comments })
     }
+
+    pub async fn get_stats(&self) -> Result<AdminStats> {
+        let stats = sqlx::query(
+            r#"
+            SELECT 
+                COUNT(*) as total_submissions,
+                COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE) as today_count,
+                COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE - INTERVAL '7 days') as this_week_count,
+                COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE - INTERVAL '30 days') as this_month_count
+            FROM submissions
+            "#
+        )
+        .fetch_one(&self.pool)
+        .await?;
+
+        let result = AdminStats {
+            total: stats.get::<i64, _>("total_submissions"),
+            today: stats.get::<i64, _>("today_count"),
+            week: stats.get::<i64, _>("this_week_count"),
+            month: stats.get::<i64, _>("this_month_count"),
+        };
+
+        Ok(result)
+    }
 }

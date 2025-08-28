@@ -77,7 +77,7 @@ pub async fn admin_login_handler(
         .await
         .map_err(AppError::RedisError)?;
 
-    let mut csrf = CsrfService::new(conn, 3600);
+    let mut csrf = CsrfService::new(conn);
 
     let csrf_token = headers
         .get("X-CSRF-Token")

@@ -1,66 +1,62 @@
-use std::time::Duration;
 use axum::{
-    http::{Method, Request},
     Router,
-    body::Body,
     routing::{get, post, put},
+    middleware::from_fn
 };
-use axum::middleware::{from_fn_with_state, from_fn};
-use tower::ServiceBuilder;
-use tower_http::{
-    compression::CompressionLayer,
-    cors::{Any, CorsLayer},
-    timeout::TimeoutLayer,
-    trace::TraceLayer,
-    services::ServeDir,
-};
+use axum::middleware::from_fn_with_state;
+use tower_cookies::CookieManagerLayer;
+use tower_http::services::ServeDir;
+ 
 use tracing::info;
 use std::sync::Arc;
 use crate::config::Config;
-use crate::logging::{log_request, log_response, log_failure};
 use crate::routers::error::handle_404;
 use crate::routers::client::{
-    web::serve_index,
-    api::{get_csrf_token, accept_form},
+    web::{
+        serve_index, 
+        polinec_page
+    },
+    api::{
+        get_csrf_token, 
+        accept_form
+    },
 };
 use crate::routers::admin::{
-    web::{admin_dashboard, admin_login},
+    web::{admin_dashboard, 
+        admin_login
+    },
     auth::{
         admin_login_handler, 
         admin_logout_handler, 
-        admin_auth_middleware},
+        admin_auth_middleware
+    },
     api::{
         create_contact_submission, 
         post_admin_dashboard, 
         get_admin_statistics, 
         update_admin_status,
         get_submission_comments,
-        crate_submission_comment
+        crate_submission_comment,
+        get_admin_stats
     },
 };
-use crate::middleware::{security_headers_middleware, rate_limit_middleware};
+use crate::http::layers::{apply_common_layers, build_cors_layer};
 use crate::state::AppState;
 use crate::database::setup::{setup_redis, setup_postgres};
+use crate::middleware::log_suspicious_activity_middleware;
 
 
-fn setup_cors() -> CorsLayer {
-    CorsLayer::new()
-        .allow_methods([Method::GET, Method::POST])
-        .allow_headers([
-            axum::http::header::AUTHORIZATION,
-            axum::http::header::ACCEPT,
-            axum::http::header::CONTENT_TYPE,
-            axum::http::HeaderName::from_static("x-csrf-token"),
-        ])
-        .allow_origin(Any)
-}
+const PATH_STATIC: &str = "/static";
+const PATH_ADMIN_STATIC: &str = "/admin/static";
+const PATH_ADMIN: &str = "/admin";
+const PATH_API_V1: &str = "/api/v1";
 
-fn setup_static_service() -> ServeDir {
+fn build_static_dir() -> ServeDir {
     ServeDir::new("static")
         .append_index_html_on_directories(false)
 }
 
-fn setup_routes_admin() -> Router<AppState> {
+fn build_admin_routes() -> Router<AppState> {
     Router::new()
         .route("/logout", get(admin_logout_handler))
         .route("/dashboard", get(admin_dashboard))
@@ -70,12 +66,20 @@ fn setup_routes_admin() -> Router<AppState> {
         .route("/api/v1/dashboard-stats", get(get_admin_statistics))
         .route("/api/v1/get-submissions-comment", post(get_submission_comments))
         .route("/api/v1/create-submissions-comment", post(crate_submission_comment))
+        .route("/api/v1/stats", get(get_admin_stats))
 }
 
-fn setup_routes_client() -> Router<AppState> {
+fn build_client_routes() -> Router<AppState> {
     Router::new()
         .route("/csrf-token", get(get_csrf_token))
         .route("/contact-submissions", post(accept_form))
+        .layer(CookieManagerLayer::new())
+        .layer(from_fn(log_suspicious_activity_middleware))
+}
+
+fn admin_routes_with_auth(state: AppState) -> Router<AppState> {
+    build_admin_routes()
+        .route_layer(from_fn_with_state(state, admin_auth_middleware))
 }
 
 pub async fn setup_app_state(config: &Config) -> Result<AppState, Box<dyn std::error::Error>> {
@@ -97,55 +101,28 @@ pub async fn setup_app_state(config: &Config) -> Result<AppState, Box<dyn std::e
     Ok(shared_state)
 }
 
-pub async fn create_app(config: Config) -> Result<Router<>, Box<dyn std::error::Error>> {
+pub async fn create_app(config: Config) -> Result<Router, Box<dyn std::error::Error>> {
     let shared_state = setup_app_state(&config).await?;
 
-    let cors = setup_cors();
-    let static_service = setup_static_service();
-    let static_service_admin = setup_static_service();
+    let cors = build_cors_layer();
+    let static_service = build_static_dir();
+    let static_service_admin = build_static_dir();
     let routes = Router::new();
 
-    let admin_routes = setup_routes_admin();
-    let client_routes = setup_routes_client();
+    let client_routes = build_client_routes();
 
     let app = routes
         .route("/", get(serve_index))
+        .route("/privacy-policy", get(polinec_page))
         .route("/admin/api/v1/login", post(admin_login_handler))
         .route("/admin/login", get(admin_login))
-        .nest_service("/static", static_service)
-        .nest_service("/admin/static", static_service_admin)
-        .nest("/admin", admin_routes.route_layer(from_fn_with_state(shared_state.clone(), admin_auth_middleware)))
-        .nest("/api/v1", client_routes)
-        .fallback(handle_404)
-        .layer(
-            ServiceBuilder::new()
-                .layer(
-                    TraceLayer::new_for_http()
-                        .make_span_with(|req: &Request<Body>| {
-                            tracing::info_span!(
-                                "http_request",
-                                http.method = %req.method(),
-                                http.url = %req.uri(),
-                                http.version = ?req.version(),
-                                otel.kind = "server",
-                                otel.name = %format!("{} {}", req.method(), req.uri().path()),
-                                http.status_code = tracing::field::Empty,
-                                http.response_time_ms = tracing::field::Empty,
-                                client.ip = tracing::field::Empty,
-                                http.user_agent = tracing::field::Empty,
-                            )
-                        })
-                        .on_request(log_request)
-                        .on_response(log_response)
-                        .on_failure(log_failure),
-                )
-                .layer(TimeoutLayer::new(Duration::from_secs(30)))
-                .layer(CompressionLayer::new())
-                .layer(cors)
-                .layer(from_fn(security_headers_middleware))
-                .layer(from_fn(rate_limit_middleware))
-        )
-        .with_state(shared_state);
+        .nest_service(PATH_STATIC, static_service)
+        .nest_service(PATH_ADMIN_STATIC, static_service_admin)
+        .nest(PATH_ADMIN, admin_routes_with_auth(shared_state.clone()))
+        .nest(PATH_API_V1, client_routes)
+        .fallback(handle_404);
+
+    let app = apply_common_layers(app, cors).with_state(shared_state);
     
     info!("Server configured successfully");
     Ok(app)

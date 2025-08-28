@@ -14,17 +14,16 @@ pub struct CsrfTokenResponse {
 }
 
 pub struct CsrfService {
-    redis_con: redis::aio::ConnectionManager,
-    ttl_seconds: usize,
+    redis_con: redis::aio::ConnectionManager
 }
 
 impl CsrfService {
-    pub fn new(redis_con: redis::aio::ConnectionManager, ttl_seconds: usize) -> Self {
-        Self { redis_con, ttl_seconds }
+    pub fn new(redis_con: redis::aio::ConnectionManager) -> Self {
+        Self { redis_con }
     }
 
     /// Генерация крипто-безопасного CSRF-токена и сохранение с TTL
-    pub async fn create_token(&mut self, session_id: String) -> Result<String, redis::RedisError> {
+    pub async fn create_token(&mut self, session_id: String, ttl_seconds: u64) -> Result<String, redis::RedisError> {
         let token: String = rng()
             .sample_iter(&Alphanumeric)
             .take(32)
@@ -32,7 +31,7 @@ impl CsrfService {
             .collect();
 
         let key = format!("{}:{}:{}", CSRF_TOKEN_PREFIX, session_id, token);
-        let _: () = self.redis_con.set_ex(&key, b"1", self.ttl_seconds as u64).await?;
+        let _: () = self.redis_con.set_ex(&key, b"1", ttl_seconds).await?;
 
         Ok(token.as_str().to_string())
     }

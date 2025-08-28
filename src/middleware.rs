@@ -1,15 +1,18 @@
 use axum::{
-    extract::{Request},
+    extract::
+        Request,
         http::{
         header::{CONTENT_SECURITY_POLICY, X_CONTENT_TYPE_OPTIONS, X_FRAME_OPTIONS, X_XSS_PROTECTION},
         HeaderValue, StatusCode
     },
     response::Response,
-    middleware::{Next},
+    middleware::Next,
 };
+use axum_client_ip::ClientIp;
+use std::net::IpAddr;
 use std::{
     collections::HashMap,
-    sync::{Arc},
+    sync::Arc,
     time::{Duration, Instant},
 };
 use tokio::{
@@ -85,6 +88,7 @@ pub async fn security_headers_middleware(request: Request, next: Next) -> Respon
 }
 
 pub async fn rate_limit_middleware(
+    ClientIp(ip): ClientIp,
     request: Request,
     next: Next,
 ) -> Result<Response, StatusCode> {
@@ -97,14 +101,16 @@ pub async fn rate_limit_middleware(
     
     let mut store = rate_limit_store.lock().await;
     
-    let client_ip = "127.0.0.1".to_string(); // TODO: заменить на реальный IP клиента
+    let client_ip = match ip {
+        IpAddr::V4(ipv4) => ipv4.to_string(),
+        IpAddr::V6(ipv6) => ipv6.to_string(),
+    };
     
     let entry = store.entry(client_ip.clone()).or_insert(RateLimitEntry {
         count: 0,
         window_start: now,
     });
     
-    // сброс, если прошло больше минуты
     if now.duration_since(entry.window_start) > window_duration {
         entry.count = 0;
         entry.window_start = now;
@@ -113,7 +119,6 @@ pub async fn rate_limit_middleware(
     entry.count += 1;
     
     if entry.count > max_requests {
-        // небольшая задержка
         drop(store);
         sleep(Duration::from_millis(1000)).await;
         return Err(StatusCode::TOO_MANY_REQUESTS);
@@ -123,3 +128,33 @@ pub async fn rate_limit_middleware(
     Ok(next.run(request).await)
 }
 
+pub async fn log_suspicious_activity_middleware(
+    ClientIp(ip): ClientIp,
+    req: Request,
+    next: Next,
+) -> Response {
+    let method = req.method().clone();
+    let uri = req.uri().clone();
+
+    let client_ip = match ip {
+        IpAddr::V4(ipv4) => ipv4.to_string(),
+        IpAddr::V6(ipv6) => ipv6.to_string(),
+    };
+
+    let response = next.run(req).await;
+
+    match response.status() {
+        StatusCode::TOO_MANY_REQUESTS | StatusCode::FORBIDDEN | StatusCode::CONFLICT => {
+            tracing::warn!(
+                "Suspicious request: {} {} from {} - Status: {}",
+                method,
+                uri,
+                client_ip,
+                response.status()
+            );
+        }
+        _ => {}
+    }
+
+    response
+}

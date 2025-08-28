@@ -85,3 +85,11 @@ pub struct SubmissionComment {
 pub struct SubmissionCommentsRequest {
     pub data: Vec<SubmissionComment>,
 }
+
+#[derive(Debug, Serialize)]
+pub struct AdminStats {
+    pub total: i64,
+    pub today: i64,
+    pub week: i64,
+    pub month: i64,
+}
