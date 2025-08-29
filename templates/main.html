@@ -217,41 +217,63 @@
             <div class="contact-container">
                 <div class="contact-info">
                     <h2 class="contact-title animate-element animate-from-left">Свяжитесь с нами</h2>
-                    <p class="contact-text animate-element animate-from-left delay-1">Готовы начать проект? Оставьте заявку, и наш специалист свяжется с вами в ближайшее время для обсуждения деталей.</p>
+                    <p class="contact-text animate-element animate-from-left delay-1">Готовы начать проект? Оставьте заявку, и наш специалист свяжется с вами в ближайшее время для обсуждения деталей.</p>                
                 </div>
                 
-                <div class="contact-form">
+                <div class="contact-form">                    
                     <form id="contactForm" class="animate-element animate-from-right delay-2" method="post">
                         <input type="text" id="honeypot" style="display:none;">
                         
-                        <div class="form-group animate-element animate-from-right delay-3">
-                            <label for="name" class="form-label">Имя</label>
-                            <input type="text" id="name" class="form-input" placeholder="Ваше имя" required>
-                            <div id="name-error" class="error"></div>
+                        <div class="form-row">
+                            <div class="form-group animate-element animate-from-right delay-3">
+                                <label for="name" class="form-label">
+                                    <i class="fas fa-user"></i>
+                                    Имя
+                                </label>
+                                <input type="text" id="name" class="form-input" placeholder="Введите ваше имя" required>
+                                <div class="input-focus-border"></div>
+                                <div id="name-error" class="error"></div>
+                            </div>
+                            
+                            <div class="form-group animate-element animate-from-right delay-3">
+                                <label for="email" class="form-label">
+                                    <i class="fas fa-envelope"></i>
+                                    Email
+                                </label>
+                                <input type="email" id="email" class="form-input" placeholder="Введите ваш email" required>
+                                <div class="input-focus-border"></div>
+                                <div id="email-error" class="error"></div>
+                            </div>
                         </div>
                         
                         <div class="form-group animate-element animate-from-right delay-4">
-                            <label for="email" class="form-label">Email</label>
-                            <input type="email" id="email" class="form-input" placeholder="Ваш email" required>
-                            <div id="email-error" class="error"></div>
-                        </div>
-                        
-                        <div class="form-group animate-element animate-from-right delay-5">
-                            <label for="phone" class="form-label">Телефон</label>
-                            <input type="tel" id="phone" class="form-input" placeholder="Ваш телефон">
+                            <label for="phone" class="form-label">
+                                <i class="fas fa-phone"></i>
+                                Телефон
+                            </label>
+                            <div class="phone-input-container">
+                                <span class="phone-prefix">+7</span>
+                                <input type="tel" id="phone" class="form-input phone-input" placeholder="(999) 123-45-67">
+                            </div>
+                            <div class="input-focus-border"></div>
                             <div id="phone-error" class="error"></div>
                         </div>
                         
-                        <div class="form-group animate-element animate-from-right delay-6">
-                            <label for="message" class="form-label">Сообщение</label>
-                            <textarea id="message" class="form-textarea" placeholder="Расскажите о вашем проекте" required></textarea>
+                        <div class="form-group animate-element animate-from-right delay-5">
+                            <label for="message" class="form-label">
+                                <i class="fas fa-comment"></i>
+                                Сообщение
+                            </label>
+                            <textarea id="message" class="form-textarea" placeholder="Расскажите о вашем проекте, целях и требованиях..." required></textarea>
+                            <div class="textarea-focus-border"></div>
                             <div id="message-error" class="error"></div>
                         </div>
 
-                        <div class="form-group checkbox-group">
+                        <div class="form-group checkbox-group animate-element animate-from-right delay-6">
                             <div class="checkbox-container">
                                 <input type="checkbox" id="privacyAgreement" name="privacyAgreement" required>
                                 <label for="privacyAgreement" class="checkbox-label">
+                                    <span class="checkbox-custom"></span>
                                     Я даю согласие на обработку своих персональных данных в соответствии с 
                                     <a href="/privacy-policy" target="_blank" class="privacy-link">Политикой конфиденциальности</a> *
                                 </label>
@@ -262,7 +284,15 @@
                         <div id="responseMessage"></div>
                         <div id="csrfStatus" class="csrf-status"></div>
                         
-                        <button type="submit" class="btn animate-element animate-from-right delay-6" id="submitBtn">Отправить сообщение</button>
+                        <button type="submit" class="btn submit-btn animate-element animate-from-right delay-6" id="submitBtn">
+                            <span class="btn-text">Отправить сообщение</span>
+                            <span class="btn-icon">
+                                <i class="fas fa-paper-plane"></i>
+                            </span>
+                            <div class="btn-loading">
+                                <div class="spinner"></div>
+                            </div>
+                        </button>
                     </form>
                 </div>
             </div>

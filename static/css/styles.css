@@ -575,6 +575,30 @@ nav.scrolled {
     transition: all 0.3s ease;
 }
 
+/* Телефонное поле: префикс +7 и инпут в одну линию */
+.phone-input-container {
+    display: flex;
+    align-items: stretch;
+}
+
+.phone-prefix {
+    display: inline-flex;
+    align-items: center;
+    padding: 14px 12px;
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-right: none;
+    border-radius: 8px 0 0 8px;
+    color: #94a3b8;
+    white-space: nowrap;
+}
+
+.phone-input {
+    flex: 1 1 auto;
+    width: auto;
+    border-radius: 0 8px 8px 0;
+}
+
 .form-input:focus,
 .form-textarea:focus {
     outline: none;

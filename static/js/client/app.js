@@ -25,6 +25,8 @@ class ContactFormHandler {
         this.setupPhoneMask();
         this.initBotProtection();
         this.generateFingerprint();
+        this.setupRealTimeValidation();
+        this.setupFocusAnimations();
     }
 
     initBotProtection() {
@@ -177,6 +179,19 @@ class ContactFormHandler {
                 (e.keyCode === 86 && e.ctrlKey === true) ||
                 (e.keyCode === 88 && e.ctrlKey === true)) {
                 return;
+            }
+            
+            // Разрешаем только цифры
+            if (e.keyCode < 48 || e.keyCode > 57) {
+                e.preventDefault();
+            }
+        });
+
+        // Добавляем обработчик для получения полного номера с префиксом
+        phoneInput.addEventListener('blur', function() {
+            if (phoneInput.value) {
+                const fullNumber = '+7 ' + phoneInput.value;
+                phoneInput.setAttribute('data-full-number', fullNumber);
             }
         });
     }
@@ -506,7 +521,7 @@ class ContactFormHandler {
         const responseElement = document.getElementById('responseMessage');
         responseElement.innerHTML = '';
         
-        responseElement.className = type === 'success' ? 'success' : 'error-message';
+        responseElement.className = `response-message ${type}`;
         responseElement.innerHTML = message;
         
         responseElement.style.display = 'block';
@@ -517,6 +532,95 @@ class ContactFormHandler {
                 responseElement.style.display = 'none';
             }, 10000);
         }
+    }
+
+    // Улучшенная валидация в реальном времени
+    setupRealTimeValidation() {
+        const fields = ['name', 'email', 'phone', 'message'];
+        
+        fields.forEach(fieldId => {
+            const field = document.getElementById(fieldId);
+            if (field) {
+                field.addEventListener('input', () => {
+                    if (field.value.trim()) {
+                        this.validateField(fieldId);
+                    } else {
+                        this.hideError(fieldId);
+                    }
+                });
+            }
+        });
+    }
+
+    // Анимация фокуса для полей
+    setupFocusAnimations() {
+        const inputs = document.querySelectorAll('.form-input, .form-textarea');
+        
+        inputs.forEach(input => {
+            input.addEventListener('focus', () => {
+                input.parentElement.classList.add('focused');
+            });
+            
+            input.addEventListener('blur', () => {
+                if (!input.value.trim()) {
+                    input.parentElement.classList.remove('focused');
+                }
+            });
+        });
+    }
+
+    // Улучшенная обработка ошибок
+    showError(fieldId, message) {
+        const field = document.getElementById(fieldId);
+        const errorElement = document.getElementById(`${fieldId}-error`);
+        
+        if (field && errorElement) {
+            field.classList.add('error-border');
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+            
+            // Анимация появления ошибки
+            errorElement.style.opacity = '0';
+            errorElement.style.transform = 'translateY(-10px)';
+            errorElement.style.display = 'block';
+            
+            setTimeout(() => {
+                errorElement.style.transition = 'all 0.3s ease';
+                errorElement.style.opacity = '1';
+                errorElement.style.transform = 'translateY(0)';
+            }, 10);
+            
+            // Добавляем класс ошибки для чекбокса
+            if (fieldId === 'privacyAgreement') {
+                document.querySelector('.checkbox-group').classList.add('has-error');
+            }
+        }
+    }
+
+    hideError(fieldId) {
+        const field = document.getElementById(fieldId);
+        const errorElement = document.getElementById(`${fieldId}-error`);
+        
+        if (field && errorElement) {
+            field.classList.remove('error-border');
+            errorElement.style.display = 'none';
+            
+            // Убираем класс ошибки для чекбокса
+            if (fieldId === 'privacyAgreement') {
+                document.querySelector('.checkbox-group').classList.remove('has-error');
+                document.querySelector('.checkbox-group').classList.remove('has-error');
+            }
+        }
+    }
+
+    resetErrors() {
+        const errorElements = document.querySelectorAll('.error');
+        const errorFields = document.querySelectorAll('.error-border');
+        
+        errorElements.forEach(el => el.style.display = 'none');
+        errorFields.forEach(field => field.classList.remove('error-border'));
+        
+        document.querySelector('.checkbox-group').classList.remove('has-error');
     }
 }
 
