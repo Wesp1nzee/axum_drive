@@ -103,10 +103,3 @@ The server will start on `127.0.0.1:3000` by default.
 ├── static/                # Static assets (CSS, JS, images)
 └── templates/             # HTML templates (if used)
 ```
----
-
-## License
-
-MIT © 2025 Wesp1nzee
-
----
