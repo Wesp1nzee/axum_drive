@@ -217,7 +217,6 @@ class ContactFormHandler {
             this.updateCsrfStatus(true);
             this.submitBtn.disabled = false;
             
-            console.log('✅ CSRF token loaded successfully');
             
         } catch (error) {
             console.error('❌ Failed to load CSRF token:', error);

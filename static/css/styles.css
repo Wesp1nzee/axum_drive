@@ -461,9 +461,10 @@ nav.scrolled {
 .chart-bars {
     display: flex;
     align-items: flex-end;
-    justify-content: space-around;
+    justify-content: space-between;
     height: 200px;
     margin-bottom: 1rem;
+    padding: 0 2.5%;
 }
 
 .chart-bar {
@@ -502,14 +503,17 @@ nav.scrolled {
 
 .chart-labels {
     display: flex;
-    justify-content: space-around;
+    justify-content: space-between;
     margin-top: 1rem;
+    padding: 0 2.5%;
 }
 
 .chart-label {
     color: #94a3b8;
     font-size: 0.9rem;
     text-align: center;
+    flex: 1;
+    margin: 0 5px;
 }
 
 .floating-shapes {
@@ -958,6 +962,28 @@ footer {
     
     .kpi-number {
         font-size: 2.8rem;
+    }
+    
+    .chart-container {
+        padding: 30px 20px;
+    }
+    
+    .chart-bars {
+        height: 150px;
+        padding: 0 1%;
+    }
+    
+    .chart-bar {
+        margin: 0 2px;
+    }
+    
+    .chart-labels {
+        padding: 0 1%;
+    }
+    
+    .chart-label {
+        margin: 0 2px;
+        font-size: 0.8rem;
     }
 }
 
