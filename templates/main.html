@@ -345,71 +345,15 @@
     <div class="cookie-consent-container" id="cookieConsent">
         <div class="cookie-consent-content">
             <div class="cookie-consent-text">
-                <p>Мы используем файлы cookie для улучшения работы сайта, анализа использования сайта и показа релевантной рекламы. 
+                <p>Мы используем файлы cookie для улучшения работы сайта, анализа использования сайта. 
                 Ознакомьтесь с нашей <a href="/privacy-policy" target="_blank">Политикой конфиденциальности</a> для получения дополнительной информации.</p>
             </div>
             <div class="cookie-consent-buttons">
-                <button class="cookie-btn cookie-btn-accept" id="cookieAcceptAll">Принять все</button>
-                <button class="cookie-btn cookie-btn-settings" id="cookieSettings">Настройки</button>
-                <button class="cookie-btn cookie-btn-reject" id="cookieReject">Отклонить</button>
+                <button class="cookie-btn cookie-btn-accept" id="cookieAcceptAll">Понятно</button>
             </div>
         </div>
     </div>
-<div class="cookie-modal" id="cookieModal">
-        <div class="cookie-modal-content">
-            <div class="cookie-modal-header">
-                <h3 class="cookie-modal-title">Настройки файлов cookie</h3>
-                <button class="cookie-modal-close" id="cookieModalClose">&times;</button>
-            </div>
-            
-            <p>Вы можете выбрать, какие виды файлов cookie разрешить. Для получения более подробной информации ознакомьтесь с нашей <a href="/privacy-policy" target="_blank">Политикой конфиденциальности</a>.</p>
-            
-            <div class="cookie-type">
-                <div class="cookie-type-header">
-                    <span class="cookie-type-title">Обязательные cookies</span>
-                    <label class="cookie-switch">
-                        <input type="checkbox" checked disabled>
-                        <span class="cookie-slider"></span>
-                    </label>
-                </div>
-                <div class="cookie-type-description">
-                    Эти файлы cookie необходимы для работы сайта и не могут быть отключены. Они обычно устанавливаются в ответ на ваши действия, такие как настройка параметров конфиденциальности, вход в систему или заполнение форм.
-                </div>
-            </div>
-            
-            <div class="cookie-type">
-                <div class="cookie-type-header">
-                    <span class="cookie-type-title">Аналитические cookies</span>
-                    <label class="cookie-switch">
-                        <input type="checkbox" id="analyticsCookies" checked>
-                        <span class="cookie-slider"></span>
-                    </label>
-                </div>
-                <div class="cookie-type-description">
-                    Эти файлы cookie позволяют нам анализировать использование сайта для измерения и улучшения его производительности. Они помогают нам узнать, какие страницы наиболее и наименее популярны, и увидеть, как посетители перемещаются по сайту.
-                </div>
-            </div>
-            
-            <div class="cookie-type">
-                <div class="cookie-type-header">
-                    <span class="cookie-type-title">Функциональные cookies</span>
-                    <label class="cookie-switch">
-                        <input type="checkbox" id="functionalCookies" checked>
-                        <span class="cookie-slider"></span>
-                    </label>
-                </div>
-                <div class="cookie-type-description">
-                    Эти файлы cookie позволяют сайту предоставлять расширенные функциональные возможности и персонализацию. Они могут быть установлены нами или сторонними поставщиками, услуги которых мы добавили на наши страницы.
-                </div>
-            </div>
-            
-            <div class="cookie-modal-footer">
-                <button class="cookie-btn cookie-btn-settings" id="cookieSaveSettings">Сохранить настройки</button>
-                <button class="cookie-btn cookie-btn-accept" id="cookieAcceptSelected">Принять выбранное</button>
-            </div>
-        </div>
-    </div>
-
+    <script src="static/js/client/cookie-manager.js" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const navbar = document.getElementById('navbar');
@@ -498,126 +442,6 @@
             
             document.querySelectorAll('.kpi-card, .chart-container').forEach(el => {
                 kpiObserver.observe(el);
-            });
-        });
-        // cookie
-        document.addEventListener('DOMContentLoaded', function() {
-            const cookieConsent = document.getElementById('cookieConsent');
-            const cookieModal = document.getElementById('cookieModal');
-            const cookieAcceptAll = document.getElementById('cookieAcceptAll');
-            const cookieReject = document.getElementById('cookieReject');
-            const cookieSettings = document.getElementById('cookieSettings');
-            const cookieModalClose = document.getElementById('cookieModalClose');
-            const cookieSaveSettings = document.getElementById('cookieSaveSettings');
-            const cookieAcceptSelected = document.getElementById('cookieAcceptSelected');
-            const analyticsCookies = document.getElementById('analyticsCookies');
-            const functionalCookies = document.getElementById('functionalCookies');
-            
-            if (!getCookie('cookie_consent')) {
-                setTimeout(() => {
-                    cookieConsent.classList.add('active');
-                }, 1000);
-            } else {
-                applyCookieSettings();
-            }
-            
-            cookieAcceptAll.addEventListener('click', function() {
-                setCookie('cookie_consent', 'all', 365);
-                setCookie('analytics_cookies', 'true', 365);
-                setCookie('functional_cookies', 'true', 365);
-                cookieConsent.classList.remove('active');
-                applyCookieSettings();
-            });
-            
-            cookieReject.addEventListener('click', function() {
-                setCookie('cookie_consent', 'necessary', 365);
-                setCookie('analytics_cookies', 'false', 365);
-                setCookie('functional_cookies', 'false', 365);
-                cookieConsent.classList.remove('active');
-                applyCookieSettings();
-            });
-            
-            cookieSettings.addEventListener('click', function() {
-                cookieModal.classList.add('active');
-                
-                const analyticsValue = getCookie('analytics_cookies');
-                const functionalValue = getCookie('functional_cookies');
-                
-                if (analyticsValue !== null) {
-                    analyticsCookies.checked = analyticsValue === 'true';
-                }
-                
-                if (functionalValue !== null) {
-                    functionalCookies.checked = functionalValue === 'true';
-                }
-            });
-            
-            cookieModalClose.addEventListener('click', function() {
-                cookieModal.classList.remove('active');
-            });
-            
-            cookieSaveSettings.addEventListener('click', function() {
-                setCookie('cookie_consent', 'custom', 365);
-                setCookie('analytics_cookies', analyticsCookies.checked, 365);
-                setCookie('functional_cookies', functionalCookies.checked, 365);
-                cookieModal.classList.remove('active');
-                cookieConsent.classList.remove('active');
-                applyCookieSettings();
-            });
-            
-            cookieAcceptSelected.addEventListener('click', function() {
-                setCookie('cookie_consent', 'custom', 365);
-                setCookie('analytics_cookies', analyticsCookies.checked, 365);
-                setCookie('functional_cookies', functionalCookies.checked, 365);
-                cookieModal.classList.remove('active');
-                cookieConsent.classList.remove('active');
-                applyCookieSettings();
-            });
-            
-            function setCookie(name, value, days) {
-                const date = new Date();
-                date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
-                const expires = "expires=" + date.toUTCString();
-                document.cookie = name + "=" + value + ";" + expires + ";path=/;SameSite=Lax";
-            }
-            
-            function getCookie(name) {
-                const nameEQ = name + "=";
-                const ca = document.cookie.split(';');
-                for(let i = 0; i < ca.length; i++) {
-                    let c = ca[i];
-                    while (c.charAt(0) === ' ') c = c.substring(1, c.length);
-                    if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
-                }
-                return null;
-            }
-            
-            function applyCookieSettings() {
-                const analyticsAllowed = getCookie('analytics_cookies') === 'true';
-                const functionalAllowed = getCookie('functional_cookies') === 'true';
-                
-                // Здесь можно добавить код для инициализации соответствующих сервисов
-                // Например, инициализация Яндекс.Метрики или Google Analytics
-                
-                if (analyticsAllowed) {
-                    console.log('Аналитические cookies разрешены');
-                    // Инициализация аналитических инструментов
-                }
-                
-                if (functionalAllowed) {
-                    console.log('Функциональные cookies разрешены');
-                    // Инициализация функциональных инструментов
-                }
-                
-                // Всегда инициализируем необходимые cookies
-                console.log('Необходимые cookies активированы');
-            }
-            
-            // Закрытие модального окна при клике вне его
-            window.addEventListener('click', function(event) {
-                if (event.target === cookieModal) {
-                    cookieModal.classList.remove('active');
-                }
             });
         });
     </script>

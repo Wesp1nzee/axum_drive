@@ -2,7 +2,7 @@ use axum::{
     extract::
         Request,
         http::{
-        header::{CONTENT_SECURITY_POLICY, X_CONTENT_TYPE_OPTIONS, X_FRAME_OPTIONS, X_XSS_PROTECTION},
+        header::{X_CONTENT_TYPE_OPTIONS, X_FRAME_OPTIONS, X_XSS_PROTECTION},
         HeaderValue, StatusCode
     },
     response::Response,
@@ -53,20 +53,6 @@ pub async fn security_headers_middleware(request: Request, next: Next) -> Respon
         HeaderValue::from_static("nosniff"),
     );
     
-    headers.insert(
-        CONTENT_SECURITY_POLICY,
-        HeaderValue::from_static(
-            "default-src 'self'; \
-            script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; \
-            style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; \
-            img-src 'self' data: https:; \
-            font-src 'self' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com; \
-            connect-src 'self'; \
-            frame-ancestors 'none'; \
-            base-uri 'self'; \
-            form-action 'self'"
-        ),
-    );
     // Strict Transport Security (для HTTPS)
     headers.insert(
         "Strict-Transport-Security",
